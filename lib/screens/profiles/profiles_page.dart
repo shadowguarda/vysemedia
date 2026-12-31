@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/lang.dart';
 import '../../core/layout.dart';
@@ -190,7 +189,15 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          SvgPicture.asset('assets/brand/vyse_helm.svg', width: phone ? 36 : (tv ? 42 : 46), height: phone ? 36 : (tv ? 42 : 46)),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular((phone ? 36 : (tv ? 42 : 46)) * 0.24),
+                            child: Image.asset(
+                              'assets/brand/custom_icon.png',
+                              width: phone ? 36 : (tv ? 42 : 46),
+                              height: phone ? 36 : (tv ? 42 : 46),
+                              fit: BoxFit.cover,
+                            ),
+                          ),
                           SizedBox(height: phone ? 18 : (tv ? 14 : 26)),
                           ownText(
                             _manage ? tr('Manage profiles') : tr("Who's watching?"),

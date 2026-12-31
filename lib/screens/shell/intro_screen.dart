@@ -1,8 +1,6 @@
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/lang.dart';
 import '../../core/theme.dart';
@@ -160,9 +158,18 @@ class _Helm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget helm = SvgPicture.asset('assets/brand/vyse_helm.svg', width: size, height: size);
+    Widget icon = ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.22),
+      child: Image.asset(
+        'assets/brand/custom_icon.png',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+      ),
+    );
     if (sweep > 0 && sweep < 1) {
-      helm = ShaderMask(
+      icon = ShaderMask(
         blendMode: BlendMode.srcATop,
         shaderCallback: (r) => LinearGradient(
           begin: Alignment.topLeft,
@@ -171,15 +178,23 @@ class _Helm extends StatelessWidget {
           stops: const [.42, .5, .58],
           transform: _Shift(-r.width + sweep * r.width * 3),
         ).createShader(Offset.zero & r.size),
-        child: helm,
+        child: icon,
       );
     }
-    return SizedBox.square(
-      dimension: size,
-      child: CustomPaint(
-        foregroundPainter: _EyesPainter(reveal: reveal, power: power),
-        child: helm,
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.22),
+        boxShadow: [
+          BoxShadow(
+            color: VyseColors.accent.withValues(alpha: 0.22 * power.clamp(0.0, 1.0)),
+            blurRadius: 28,
+            spreadRadius: 2,
+          ),
+        ],
       ),
+      child: icon,
     );
   }
 }
@@ -189,103 +204,6 @@ class _Shift extends GradientTransform {
   final double dx;
   @override
   Matrix4 transform(Rect bounds, {TextDirection? textDirection}) => Matrix4.translationValues(dx, 0, 0);
-}
-
-/// Eye blades from vyse_mark.svg (512 viewBox). Inner edge first, outer tip last.
-const _leftEye = [Offset(240, 276), Offset(236, 294), Offset(170, 272), Offset(146, 250)];
-const _rightEye = [Offset(272, 276), Offset(276, 294), Offset(342, 272), Offset(366, 250)];
-
-class _EyesPainter extends CustomPainter {
-  _EyesPainter({required this.reveal, required this.power});
-
-  /// 0..1 how far each blade has drawn out from the nose toward its tip.
-  final double reveal;
-
-  /// 0 = dark, ~0.1 = ember, 1 = lit, >1 = flash.
-  final double power;
-
-  static const _ember = Color(0xFF4A1E04);
-  static const _hot = Color(0xFFFFF6DC);
-  static const _amber = Color(0xFFFFB347);
-  static const _orange = Color(0xFFFF6A00);
-
-  Path _blade(List<Offset> pts, double s) {
-    final innerTop = pts[0], innerBottom = pts[1];
-    Offset grow(Offset p) => Offset.lerp(Offset.lerp(innerTop, innerBottom, .5)!, p, reveal)!;
-    return Path()
-      ..moveTo(innerTop.dx * s, innerTop.dy * s)
-      ..lineTo(innerBottom.dx * s, innerBottom.dy * s)
-      ..lineTo(grow(pts[2]).dx * s, grow(pts[2]).dy * s)
-      ..lineTo(grow(pts[3]).dx * s, grow(pts[3]).dy * s)
-      ..close();
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (reveal <= 0) return;
-    final s = size.width / 512;
-    final lit = power.clamp(0.0, 1.0);
-    final flare = (power - 1).clamp(0.0, 1.0);
-    final center = Offset(256 * s, 274 * s);
-
-    // wide amber bloom across the brow, anchored to the eyes
-    if (lit > .15) {
-      // Squash a circular falloff into a soft ellipse so it never shows an edge.
-      canvas.save();
-      canvas.translate(center.dx, center.dy);
-      canvas.scale(1, .32);
-      canvas.drawCircle(
-        Offset.zero,
-        230 * s,
-        Paint()
-          ..shader = ui.Gradient.radial(
-            Offset.zero,
-            230 * s,
-            [
-              const Color(0xFFFF8A1A).withValues(alpha: .22 * lit + .2 * flare),
-              const Color(0xFFFF8A1A).withValues(alpha: .07 * lit),
-              const Color(0x00FF8A1A),
-            ],
-            [0, .45, 1],
-          ),
-      );
-      canvas.restore();
-    }
-
-    for (final eye in [_leftEye, _rightEye]) {
-      final path = _blade(eye, s);
-      final bounds = path.getBounds();
-      final innerIsRight = eye == _leftEye;
-
-      // soft glow halo
-      if (lit > .05) {
-        canvas.drawPath(
-          path,
-          Paint()
-            ..color = const Color(0xFFFF8A1A).withValues(alpha: (.9 * lit + .1 * flare).clamp(0, 1))
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, (10 + 10 * flare) * s),
-        );
-      }
-
-      // the blade: white-hot at the nose, burning out to orange at the tip
-      final inner = Color.lerp(_ember, _hot, lit)!;
-      final mid = Color.lerp(_ember, _amber, lit)!;
-      final outer = Color.lerp(_ember, _orange, lit)!;
-      canvas.drawPath(
-        path,
-        Paint()
-          ..shader = ui.Gradient.linear(
-            innerIsRight ? bounds.centerRight : bounds.centerLeft,
-            innerIsRight ? bounds.centerLeft : bounds.centerRight,
-            [inner, mid, outer],
-            [0, .4, 1],
-          ),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_EyesPainter old) => old.reveal != reveal || old.power != power;
 }
 
 class _RisingWordmark extends StatelessWidget {

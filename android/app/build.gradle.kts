@@ -313,8 +313,9 @@ android {
                 )
             }
         }
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.vyse.vyse_tv"
+        // Independent Application ID for this transformed build (namespace stays com.vyse.vyse_tv
+        // so existing Kotlin/JNI bindings remain 100% compatible).
+        applicationId = "com.shadowguarda.vysemedia"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Mpv-android AAR needs API 25 or newer
@@ -353,11 +354,32 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            val propsFile = rootProject.file("key.properties")
+            if (propsFile.isFile) {
+                val props = java.util.Properties().apply {
+                    propsFile.inputStream().use { load(it) }
+                }
+                val storePath = props.getProperty("storeFile")
+                if (!storePath.isNullOrBlank()) {
+                    storeFile = file(storePath)
+                    storePassword = props.getProperty("storePassword")
+                    keyAlias = props.getProperty("keyAlias")
+                    keyPassword = props.getProperty("keyPassword")
+                }
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            val releaseConfig = signingConfigs.getByName("release")
+            signingConfig = if (releaseConfig.storeFile?.isFile == true) {
+                releaseConfig
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
