@@ -586,8 +586,20 @@ class VyseMark extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.24),
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(size * 0.24);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(
+          color: VyseColors.ink.withValues(alpha: 0.14),
+          width: 1,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
         child: Image.asset(
           'assets/brand/custom_icon.png',
           width: size,
@@ -595,7 +607,9 @@ class VyseMark extends StatelessWidget {
           fit: BoxFit.cover,
           filterQuality: FilterQuality.medium,
         ),
-      );
+      ),
+    );
+  }
 }
 
 class VyseWordmark extends StatelessWidget {

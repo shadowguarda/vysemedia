@@ -4034,7 +4034,9 @@ class _AboutTab extends StatelessWidget {
             title: tr('VyseTV'),
             children: [
               _Row(
+                leading: const VyseMark(size: 38),
                 title: tr('Version'),
+                subtitle: 'com.shadowguarda.vysemedia',
                 trailing: ownText(
                   up.current.isEmpty ? '…' : up.current,
                   style: TextStyle(fontWeight: FontWeight.w700, color: VyseColors.textDim),

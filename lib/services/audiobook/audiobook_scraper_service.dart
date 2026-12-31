@@ -310,7 +310,8 @@ class AudiobookScraperService {
   static DateTime? _audionestIdTokenExpiry;
 
   static Future<String?> _audionestEnsureToken({bool force = false}) async {
-    const apiKey = 'AIzaSyAG-z_yl0_55NEYTEKGoVJyixtHG-FhnfA';
+    const apiKey = String.fromEnvironment('AUDIONEST_API_KEY');
+    if (apiKey.isEmpty) return null;
     if (!force &&
         _audionestIdToken != null &&
         _audionestIdTokenExpiry != null &&
@@ -342,11 +343,13 @@ class AudiobookScraperService {
   }
 
   static Future<List<Audiobook>> _searchAudionest(String query) async {
+    const searchToken = String.fromEnvironment('AUDIONEST_SEARCH_TOKEN');
+    if (searchToken.isEmpty) return [];
     try {
       final res = await http.post(
         Uri.parse('https://search.audionestapp.com/indexes/trackfiles/search'),
         headers: {
-          'Authorization': 'Bearer MWJiNWM0MjA2N2ZkM2RiMDNhNWFmNGNk',
+          'Authorization': 'Bearer $searchToken',
           'Content-Type': 'application/json',
         },
         body: json.encode({'q': query, 'limit': 30}),

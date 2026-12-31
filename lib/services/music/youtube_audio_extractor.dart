@@ -11,7 +11,7 @@ class YoutubeAudioExtractor {
   static const String _tag = 'YoutubeAudioExtractor';
 
   static const String _fallbackApiKey =
-      'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8';
+      String.fromEnvironment('YOUTUBE_INNERTUBE_API_KEY');
 
   static const Duration _configTtl = Duration(hours: 3);
   static const Duration _requestTimeout = Duration(seconds: 10);
