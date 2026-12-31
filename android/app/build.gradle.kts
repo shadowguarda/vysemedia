@@ -1,3 +1,4 @@
+import java.util.Properties
 import java.util.UUID
 
 plugins {
@@ -358,7 +359,7 @@ android {
         create("release") {
             val propsFile = rootProject.file("key.properties")
             if (propsFile.isFile) {
-                val props = java.util.Properties().apply {
+                val props = Properties().apply {
                     propsFile.inputStream().use { load(it) }
                 }
                 val storePath = props.getProperty("storeFile")
