@@ -1,0 +1,230 @@
+name: Android ARM64 Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish/update the GitHub Release
+        type: boolean
+        default: true
+
+# Cancel older in-flight builds on the same branch/ref so CI never wastes minutes
+concurrency:
+  group: android-arm64-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.47.1'
+
+jobs:
+  build-and-release:
+    name: Build & Auto-Release ARM64 APK
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'mpv-build.lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Write server config (or safe empty defaults)
+        shell: bash
+        env:
+          SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
+        run: |
+          if [ -n "$SERVER_CONFIG" ]; then
+            printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
+          else
+            echo "::notice::No SERVER_CONFIG secret set; using safe empty defaults."
+            cp lib/data/server_config.example.dart lib/data/server_config.dart
+          fi
+          grep -q updateListAddresses lib/data/server_config.dart
+
+      - name: Write tracker secrets (or safe empty defaults)
+        shell: bash
+        env:
+          TRACKER_SECRETS: ${{ secrets.TRACKER_SECRETS }}
+        run: |
+          if [ -n "$TRACKER_SECRETS" ]; then
+            printf '%s' "$TRACKER_SECRETS" | base64 -d > lib/data/tracker_secrets.dart
+          else
+            echo "::notice::No TRACKER_SECRETS secret set; using safe empty defaults."
+            cp lib/data/tracker_secrets.example.dart lib/data/tracker_secrets.dart
+          fi
+
+      - name: Decode release keystore if configured
+        id: signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+            cat <<EOF > android/key.properties
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=release.jks
+          EOF
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Release keystore secrets not set; falling back to debug signing."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Resolve Dart dependencies
+        run: flutter pub get
+
+      - name: Build lightweight Android ARM64 release APK
+        run: |
+          flutter build apk --release \
+            --target-platform android-arm64 \
+            --obfuscate \
+            --split-debug-info=build/app/outputs/symbols \
+            --tree-shake-icons
+
+      - name: Verify ARM64-only APK, size & whisper.cpp bridge
+        id: verify
+        shell: bash
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          if [ ! -f "$APK" ]; then
+            echo "::error::Expected APK not found at $APK"
+            ls -la build/app/outputs/flutter-apk/ || true
+            exit 1
+          fi
+
+          OUT="release-assets"
+          mkdir -p "$OUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            ASSET_NAME="VyseMedia-${GITHUB_REF_NAME}-arm64-v8a.apk"
+          else
+            ASSET_NAME="VyseMedia-arm64-v8a.apk"
+          fi
+          cp "$APK" "$OUT/$ASSET_NAME"
+          (cd "$OUT" && sha256sum "$ASSET_NAME" > "${ASSET_NAME}.sha256")
+
+          SIZE_HUMAN="$(ls -lh "$OUT/$ASSET_NAME" | awk '{print $5}')"
+          SHA="$(awk '{print $1}' "$OUT/${ASSET_NAME}.sha256")"
+          echo "asset_name=$ASSET_NAME" >> "$GITHUB_OUTPUT"
+          echo "size_human=$SIZE_HUMAN" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+
+          echo "=== APK SIZE ==="
+          ls -lh "$OUT/$ASSET_NAME"
+          echo "=== SHA-256 ==="
+          cat "$OUT/${ASSET_NAME}.sha256"
+
+          echo "=== CHECK FOR STRAY NON-ARM64 ABIS ==="
+          if unzip -l "$APK" | grep -E "lib/(armeabi-v7a|x86|x86_64)/"; then
+            echo "::warning::Non-arm64 native libraries found in APK (from transitive AARs)."
+          else
+            echo "OK: APK contains ONLY arm64-v8a native libraries."
+          fi
+
+          echo "=== TOP 15 LARGEST ENTRIES IN APK ==="
+          unzip -l "$APK" | sort -k1 -n -r | head -n 15
+
+          echo "=== CHECK WHISPER BRIDGE ==="
+          rm -f /tmp/llama.so
+          if ! unzip -p "$APK" "lib/arm64-v8a/libvysetv_llama.so" > /tmp/llama.so 2>/dev/null || [ ! -s /tmp/llama.so ]; then
+            echo "::error::arm64-v8a: missing libvysetv_llama.so"
+            exit 1
+          fi
+          syms="$(readelf -W --dyn-syms /tmp/llama.so)"
+          missing=""
+          for s in vysetv_whisper_open vysetv_whisper_close vysetv_whisper_abort vysetv_whisper_transcribe vysetv_whisper_free vysetv_vad_probs; do
+            grep -q -E "FUNC +GLOBAL +DEFAULT +[0-9]+ $s\$" <<< "$syms" || missing="$missing $s"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::arm64-v8a: libvysetv_llama.so lacks:$missing"
+            exit 1
+          fi
+          echo "OK: libvysetv_llama.so exports all 6 bridge symbols ($(( $(stat -c%s /tmp/llama.so) / 1048576 )) MB)"
+
+          {
+            echo "commit=${GITHUB_SHA}"
+            echo "ref=${GITHUB_REF}"
+            echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "flutter=${FLUTTER_VERSION}"
+            echo "size=${SIZE_HUMAN}"
+            echo "signed=${{ steps.signing.outputs.signed }}"
+            cat "$OUT/${ASSET_NAME}.sha256"
+          } > "$OUT/build-metadata.txt"
+
+      - name: Cleanup ephemeral signing credentials
+        if: always()
+        run: rm -f android/app/release.jks android/key.properties
+
+      - name: Upload ARM64 APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vysemedia-android-arm64
+          path: release-assets/*
+          retention-days: 14
+
+      - name: Publish versioned GitHub Release (tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          generate_release_notes: true
+          make_latest: "true"
+          body: |
+            ## VyseMedia `${{ github.ref_name }}` (Android ARM64)
+            - **APK:** `${{ steps.verify.outputs.asset_name }}` (**${{ steps.verify.outputs.size_human }}**)
+            - **SHA-256:** `${{ steps.verify.outputs.sha256 }}`
+            - **Signing:** `${{ steps.signing.outputs.signed == 'true' && 'Release keystore' || 'Debug fallback (configure keystore secrets)' }}`
+            - **Build optimizations:** `arm64-v8a` only, R8 minification, resource shrinking, `--obfuscate`, `--split-debug-info`, `--tree-shake-icons`.
+
+      - name: Publish rolling latest GitHub Release (main)
+        if: |
+          (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: VyseMedia Latest (ARM64)
+          prerelease: true
+          files: release-assets/*
+          generate_release_notes: false
+          body: |
+            ## VyseMedia Latest Build (Android ARM64)
+            - **Commit:** `${{ github.sha }}`
+            - **APK:** `${{ steps.verify.outputs.asset_name }}` (**${{ steps.verify.outputs.size_human }}**)
+            - **SHA-256:** `${{ steps.verify.outputs.sha256 }}`
+            - **Signing:** `${{ steps.signing.outputs.signed == 'true' && 'Release keystore' || 'Debug fallback (configure keystore secrets)' }}`
+            - **Optimizations:** `arm64-v8a` only, R8 code/resource shrinking, `--obfuscate`, `--split-debug-info`, `--tree-shake-icons`.

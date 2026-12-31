@@ -317,6 +317,10 @@ android {
         // Independent Application ID for this transformed build (namespace stays com.vyse.vyse_tv
         // so existing Kotlin/JNI bindings remain 100% compatible).
         applicationId = "com.shadowguarda.vysemedia"
+        // Ship only arm64-v8a native libraries (keeps APK lean and avoids compiling unused ABIs)
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Mpv-android AAR needs API 25 or newer
@@ -375,6 +379,12 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             val releaseConfig = signingConfigs.getByName("release")
             signingConfig = if (releaseConfig.storeFile?.isFile == true) {
                 releaseConfig
