@@ -4097,6 +4097,51 @@ class _AboutTab extends StatelessWidget {
         },
       ),
       _Section(
+        title: tr('Diagnostics & licences'),
+        children: [
+          _Row(
+            title: tr('Media engine'),
+            subtitle: 'libmpv + FFmpeg 8.0.1 + libdovi · Media3 ExoPlayer 1.11.0 · libass',
+          ),
+          _Row(
+            title: tr('Artwork memory cache'),
+            subtitle: tr('{count} images · {mb} MB in RAM', {
+              'count': '${PaintingBinding.instance.imageCache.currentSize}',
+              'mb': (PaintingBinding.instance.imageCache.currentSizeBytes / (1024 * 1024)).toStringAsFixed(1),
+            }),
+            trailing: _SmallButton(
+              label: tr('Clear'),
+              icon: Icons.cleaning_services_rounded,
+              onTap: () {
+                PaintingBinding.instance.imageCache.clear();
+                PaintingBinding.instance.imageCache.clearLiveImages();
+                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                  SnackBar(content: Text(tr('Artwork memory cache cleared'))),
+                );
+              },
+            ),
+          ),
+          _Row(
+            title: tr('Open-source licences'),
+            subtitle: tr('GPL-3.0 and third-party notices bundled with this build'),
+            trailing: _SmallButton(
+              label: tr('View'),
+              icon: Icons.description_outlined,
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'VyseMedia',
+                applicationVersion: Updater.instance.current,
+                applicationIcon: const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: VyseMark(size: 48),
+                ),
+                applicationLegalese: 'GPL-3.0 — independent build based on VyseTV & Plezy.',
+              ),
+            ),
+          ),
+        ],
+      ),
+      _Section(
         title: tr('Community'),
         children: [
           _Row(

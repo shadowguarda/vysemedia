@@ -1,13 +1,12 @@
 # Test Report
 
-## Automated Checks Performed Locally
-- **Public Leak Scan (`rg`):** Clean — 0 remaining `AIzaSy` Google API keys or hardcoded `Bearer` tokens across `lib/` and `android/`.
-- **`dart analyze lib/services/audiobook/audiobook_scraper_service.dart lib/services/music/youtube_audio_extractor.dart`:** **Passed (exit code 0, 0 issues).**
-- **`dart analyze lib/widgets/common.dart lib/screens/profile/profile_page.dart lib/screens/shell/intro_screen.dart lib/screens/profiles/profiles_page.dart`:** **Passed (exit code 0, 0 errors, 0 warnings).** Only `info` notices for Flutter 3.47+ `material_ui` deprecation (CI pins Flutter `3.47.1`).
-- **Custom Icon Assets:** Verified all legacy mipmaps, adaptive foreground, Android 13+ monochrome themed icon, splash drawable, Android TV Leanback banner, `assets/brand/custom_icon.png`, and untouched `assets/brand/custom_icon_original.jpg`.
+## Verified Release Baseline (`v1.3.0`)
+- **GitHub Release:** [`v1.3.0`](https://github.com/shadowguarda/vysemedia/releases/tag/v1.3.0) (published & signed)
+- **APK Size:** **`91 MB`** (reduced from `202 MB`, **55% smaller!**)
+- **SHA-256:** `8b173b9459a2037f29ebaffe34d05c721fb2e1ad865f8dd2f9173b9411456aef`
+- **Signing:** Independent RSA-4096 PKCS12 release keystore (GitHub Secrets)
 
-## Remote CI Verification (GitHub Actions)
-- Built via `.github/workflows/android-build.yml` on `ubuntu-24.04` (Java 21, Flutter `3.47.1`, recursive submodules `whisper.cpp` & `llama.cpp`, `libvysetv_llama.so` 6-symbol verification, SHA-256 checksum).
-
-## Physical Device / Emulator Status
-- No physical Android device or emulator is attached in this remote VM, so runtime installation and manual playback checks are not claimed as executed.
+## Stage 4 (`v1.4.0+25`) Automated Checks
+- **`dart analyze lib/screens/profile/profile_page.dart`:** **Passed (exit code 0, 0 errors, 0 warnings).**
+- **Public leak scan:** Clean — 0 hardcoded `AIzaSy` keys or `Bearer` tokens.
+- **Physical device test:** Not performed (no device/emulator attached in this remote VM).

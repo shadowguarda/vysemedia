@@ -1,20 +1,13 @@
-# Release Notes — VyseMedia v1.3.0 (Android ARM64)
+# Release Notes — VyseMedia v1.4.0 (Android ARM64)
 
-## Highlights
-- **Independent Identity:** `VyseMedia` (`com.shadowguarda.vysemedia`) with your custom icon across launcher, adaptive, Android 13+ monochrome themed, splash, Android TV banner, and in-app branding surfaces.
-- **Leaner ARM64-Only Build:** Explicitly strips unused `armeabi-v7a`, `x86`, and `x86_64` transitive native libraries via `packaging.jniLibs.excludes` + `ndk.abiFilters`, with R8 code/resource shrinking, `--obfuscate`, `--split-debug-info`, and `--tree-shake-icons`.
-- **Signed Release:** Built and signed ephemerally via GitHub Actions using an independent RSA-4096 PKCS12 keystore stored exclusively in GitHub Secrets.
-- **Security Hardened:** Removed hardcoded Google `AIzaSy` keys and Audionest bearer token (now optional `--dart-define` values).
-- **Quality of Life:** Dark zero-flash startup theme (`#09090D`), crisp hairline `VyseMark` framing, and one-tap **Copy** build info in Settings → About.
+## What's New in v1.4.0
+- **Android 13/14+ Predictive Back Gesture** enabled natively across the app.
+- **Diagnostics & Licences Panel** in Settings → About:
+  - Live **Artwork memory cache** readout (image count + MB in RAM) with one-tap **Clear**.
+  - **Media engine** readout (`libmpv + FFmpeg 8.0.1 + libdovi · Media3 ExoPlayer 1.11.0 · libass`).
+  - Built-in **Open-source licences** viewer (`GPL-3.0` + all bundled third-party notices).
+- Built on **`v1.3.0`'s verified 91 MB lean ARM64-only build** (55% smaller than the original 202 MB APK) with **zero new dependencies**.
 
-## Supported Architecture
+## Supported Architecture & Signing
 - **Android ARM64 (`arm64-v8a`)**, Android 7.1+ (`minSdk 25`), phones, tablets, and Android TV.
-
-## Installation
-1. Download `VyseMedia-v1.3.0-arm64-v8a.apk` from this release.
-2. Verify the SHA-256 checksum against `VyseMedia-v1.3.0-arm64-v8a.apk.sha256`.
-3. Install on an `arm64-v8a` Android device.
-
-## Known Limitations
-- Account server, Watch Party, and auto-updater are disabled unless you supply your own `SERVER_CONFIG` secret.
-- Physical device runtime testing was not performed in the remote build VM.
+- Signed with the same independent **RSA-4096 PKCS12 release keystore** as `v1.3.0` (seamless in-place upgrade!).
