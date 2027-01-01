@@ -552,6 +552,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   bool _sourcesOverlay = false; // the sources list over the video ("Choose another source")
   final _buffered = ValueNotifier(Duration.zero); // how far ahead the player has it
   List<PlayerChapter> _chapters = const []; // the file's chapters, for the rail
+  Duration? _loopA;
+  Duration? _loopB;
+  DateTime _loopCooldown = DateTime.fromMillisecondsSinceEpoch(0);
   Duration? _resumeOverride; // switching source mid-video: carry on from here
   List<sub.SubtitleTrack> _addonSubs = const []; // your subtitle addons' files for this video
   List<sub.SubtitleTrack> _siteSubs = const []; // anime: the subtitle sites', by the episode's place on TMDB
@@ -783,6 +786,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _position.addListener(_tickAbLoop);
     _picture.attach();
     AppSettings.videoBrightness.addListener(_pictureBrightnessChanged);
     TitleFacts.language(widget.media).then((l) {
@@ -1043,6 +1047,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _position.removeListener(_tickAbLoop);
     WidgetsBinding.instance.removeObserver(this);
     AppSettings.videoBrightness.removeListener(_pictureBrightnessChanged);
     _warningTimer?.cancel();
@@ -1512,6 +1517,122 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (!mounted) return;
       showToast(context, Text(tr('Snapshot failed on this video output'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline_rounded);
     }
+  }
+
+  void _tickAbLoop() {
+    final a = _loopA;
+    final b = _loopB;
+    if (a == null || b == null || b <= a) return;
+    final now = DateTime.now();
+    if (now.difference(_loopCooldown).inMilliseconds < 400) return;
+    if (_position.value >= b) {
+      _loopCooldown = now;
+      _seek(a);
+    }
+  }
+
+  void _cycleAbLoop() {
+    setState(() {
+      if (_loopA == null) {
+        _loopA = _position.value;
+        _loopB = null;
+      } else if (_loopB == null) {
+        final now = _position.value;
+        if (now > _loopA! + const Duration(seconds: 1)) {
+          _loopB = now;
+        } else {
+          _loopA = null;
+          _loopB = null;
+        }
+      } else {
+        _loopA = null;
+        _loopB = null;
+      }
+    });
+    final msg = _loopA == null
+        ? tr('Repeat A–B: Off')
+        : _loopB == null
+            ? tr('Repeat A set: {t} (tap again for B)', {'t': formatTime(_loopA!)})
+            : tr('Repeating {a} → {b}', {'a': formatTime(_loopA!), 'b': formatTime(_loopB!)});
+    showToast(context, Text(msg, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.repeat_rounded);
+  }
+
+  String get _abLoopDetail {
+    if (_loopA == null) return tr('Set point A to loop a scene or section (R)');
+    if (_loopB == null) return tr('A: {a} — tap to set B', {'a': formatTime(_loopA!)});
+    return tr('Looping {a} → {b} — tap to clear', {'a': formatTime(_loopA!), 'b': formatTime(_loopB!)});
+  }
+
+  void _jumpChapter(int delta) {
+    if (_chapters.isEmpty) return;
+    final pos = _position.value;
+    var cur = 0;
+    for (var i = 0; i < _chapters.length; i++) {
+      if (_chapters[i].start <= pos + const Duration(seconds: 1)) cur = i;
+    }
+    final next = (cur + delta).clamp(0, _chapters.length - 1);
+    if (delta < 0 && pos - _chapters[cur].start > const Duration(seconds: 4)) {
+      _seek(_chapters[cur].start);
+      showToast(context, Text(_chapters[cur].title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.bookmark_rounded);
+      return;
+    }
+    _seek(_chapters[next].start);
+    showToast(context, Text(_chapters[next].title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.bookmark_rounded);
+  }
+
+  void _showShortcutsSheet() {
+    const shortcuts = [
+      ('Space', 'Play / Pause'),
+      ('← / →', 'Seek backward / forward'),
+      ('C', 'Subtitles menu'),
+      ('S', 'Open player menus'),
+      ('F', 'Toggle fullscreen'),
+      ('E', 'Episodes drawer'),
+      ('N / P', 'Next / Previous episode'),
+      ('A', 'Cycle aspect ratio'),
+      ('R', 'A–B repeat loop (A → B → Off)'),
+      ('PgUp / PgDn', 'Previous / Next chapter'),
+      ('L', 'Lock screen controls'),
+      ('[ / ] / \\', 'Brightness − / + / reset'),
+      (', / .', 'Speed − / +'),
+      ('?', 'Show this cheatsheet'),
+    ];
+    showVyseDialog<void>(
+      context: context,
+      builder: (ctx) => VyseAlertDialog(
+        backgroundColor: VyseColors.surfaceHi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: ownText(tr('Keyboard shortcuts'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (k, desc) in shortcuts)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: VyseColors.ink.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: ownText(k, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: ownText(tr(desc), style: TextStyle(fontSize: 13, color: VyseColors.textDim))),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Close'))),
+        ],
+      ),
+    );
   }
 
   bool _externalLaunched = false;
@@ -6701,6 +6822,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           _poke();
         },
         const SingleActivator(LogicalKeyboardKey.keyL): () => _setLocked(!_locked),
+        const SingleActivator(LogicalKeyboardKey.keyR, includeRepeats: false): _cycleAbLoop,
+        const SingleActivator(LogicalKeyboardKey.pageUp, includeRepeats: false): () => _jumpChapter(-1),
+        const SingleActivator(LogicalKeyboardKey.pageDown, includeRepeats: false): () => _jumpChapter(1),
+        const SingleActivator(LogicalKeyboardKey.slash, shift: true, includeRepeats: false): _showShortcutsSheet,
         if (_pipOk) const SingleActivator(LogicalKeyboardKey.keyI, includeRepeats: false): _enterPip,
         const SingleActivator(LogicalKeyboardKey.keyM): _minimize,
         const SingleActivator(LogicalKeyboardKey.bracketLeft): () => _stepBrightness(-10),
@@ -7737,6 +7862,16 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               onTap: _takeSnapshot,
             ),
           MenuRow(
+            title: _loopA == null ? tr('Repeat A–B') : (_loopB == null ? tr('Repeat A–B (set B)') : tr('Repeat A–B (clear)')),
+            detail: _abLoopDetail,
+            onTap: _cycleAbLoop,
+          ),
+          MenuRow(
+            title: tr('Keyboard shortcuts'),
+            detail: tr('View all player hotkeys (?)'),
+            onTap: _showShortcutsSheet,
+          ),
+          MenuRow(
             title: _locked ? tr('Unlock controls') : tr('Lock screen controls'),
             detail: tr('Prevent accidental taps or key presses (L)'),
             onTap: () {
@@ -7745,6 +7880,18 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             },
           ),
         ]),
+        if (_chapters.isNotEmpty)
+          (tr('Chapters'), [
+            for (final c in _chapters)
+              MenuRow(
+                title: c.title.isEmpty ? tr('Chapter') : c.title,
+                detail: formatTime(c.start),
+                onTap: () {
+                  _seek(c.start);
+                  setState(() => _panel = false);
+                },
+              ),
+          ]),
         if (!_notMpv)
           (tr('Upscaling'), [
             // (on a TV only the ones its graphics chip runs smoothly: see Upscaler.offered)
