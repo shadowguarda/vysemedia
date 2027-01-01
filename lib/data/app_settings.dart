@@ -396,6 +396,7 @@ class AppSettings {
   // Player (mpv). `device.` keys describe this device's screen and speakers, so they stay
   // here and never sync to the account (see [synced]).
   static final audioDelayMs = Setting<int>('device.audioDelay', 0); // lip-sync, + = audio later
+  static final dialogueBoostDb = Setting<int>('device.dialogueBoostDb', 0); // center-channel voice clarity 0..12 dB
   // Dolby and DTS go to the TV or receiver as they are, not decoded here. Atmos only gets there
   // that way, so on an Android TV it starts on (as upstream has it): both engines send only what
   // the TV's sound output says it takes and decode the rest. Off until 2026-11-25, when testers
@@ -529,7 +530,7 @@ class AppSettings {
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleSize, subtitleColor, subtitleHdrPeak,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,
         subtitleShadow, subtitleShadowColor, subtitleBlur, subtitleSpacing, subtitleTop, subtitleLift, subtitleOnPicture, subtitleAss,
-        audioDelayMs, audioPassthrough, audioChannels, hdrOutput, matchRefreshRate, playerEngine, mpvHandOver, tvConverter, videoDecoding, leanMotion, frameTiming, renderer, pictureShape, playSideways, autoPip, preferExternalPlayer, externalPlayerName, volumeLevelling,
+        audioDelayMs, dialogueBoostDb, audioPassthrough, audioChannels, hdrOutput, matchRefreshRate, playerEngine, mpvHandOver, tvConverter, videoDecoding, leanMotion, frameTiming, renderer, pictureShape, playSideways, autoPip, preferExternalPlayer, externalPlayerName, volumeLevelling,
         upscaler, ambientLight, ...glowLook, clock12, understood, foreignParts, partyLibrary, musicAutoplay, debridProvider, debridOn, syncDebridKeys, addonsAutoUpdate, updateAuto, updateSkipped, addonsRefreshed,
         hideSpoilers, hideCopyAndDownload, disableTorrentDebrid, disableLiveTvSources,
         torrentMemory, torrentPreload, torrentConnections, torrentUpload, torrentTrackers, publicTrackers, myListGrid, myListSort, partyMembers, partySounds, partyMuted, animeAdult, animeAudio,

@@ -13,6 +13,7 @@ import '../party/watch_start.dart';
 import '../player/player_episodes.dart' show AnimeEpisodeStore, EpisodeInfo, EpisodeStore;
 import '../home/up_next.dart';
 import '../player/player_page.dart';
+import '../search/search_page.dart';
 
 import '../../core/format.dart';
 import '../../core/lang.dart';
@@ -820,7 +821,10 @@ class _GenreChip extends StatelessWidget {
 
   void _open(BuildContext context) {
     final g = DiscoverGenre.byName(label);
-    if (g == null) return comingSoon(context, label);
+    if (g == null) {
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SearchPage(query: label)));
+      return;
+    }
     openDiscover(
       context,
       title: g.name,
@@ -1362,13 +1366,46 @@ class _FactsPanel extends StatelessWidget {
                     children: [for (var i = 0; i < cols * 2; i++) cell('', SkeletonBox(width: cellW * .6, height: 12, radius: 4))],
                   ),
                 )
-              : Wrap(
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final (i, row) in _rows(d).indexed)
-                      FadeSlideIn(
-                        delay: Duration(milliseconds: 30 * i),
-                        offset: 6,
-                        child: cell(row.$1, row.$2),
+                    Wrap(
+                      children: [
+                        for (final (i, row) in _rows(d).indexed)
+                          FadeSlideIn(
+                            delay: Duration(milliseconds: 30 * i),
+                            offset: 6,
+                            child: cell(row.$1, row.$2),
+                          ),
+                      ],
+                    ),
+                    if (media.tmdbUrl.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ActionChip(
+                              avatar: const Icon(Icons.open_in_new_rounded, size: 16),
+                              label: Text(media.tmdbUrl.contains('imdb.com') ? 'IMDb' : 'TMDB'),
+                              onPressed: () => launchUrl(
+                                Uri.parse(media.tmdbUrl),
+                                mode: LaunchMode.externalApplication,
+                              ),
+                            ),
+                            ActionChip(
+                              avatar: const Icon(Icons.link_rounded, size: 16),
+                              label: Text(tr('Copy link')),
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: media.tmdbUrl));
+                                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                                  SnackBar(content: Text(tr('Link copied'))),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                   ],
                 ),

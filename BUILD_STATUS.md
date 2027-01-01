@@ -1,8 +1,8 @@
 # Build Status
 
-- **Latest Verified Release:** [`v1.3.0`](https://github.com/shadowguarda/vysemedia/releases/tag/v1.3.0) (**91 MB**, signed RSA-4096, SHA-256 `8b173b9459a2037f29ebaffe34d05c721fb2e1ad865f8dd2f9173b9411456aef`)
-- **Stage 4 Target Version:** `1.4.0+25` (`v1.4.0`)
+- **Latest Verified Release:** [`v1.4.0`](https://github.com/shadowguarda/vysemedia/releases/tag/v1.4.0) (**91 MB**, signed RSA-4096, SHA-256 `fb80727efa34573a2c9e961438b35f5d395aa3512d3e04a923793057af4e2125`)
+- **Current Release Target:** `1.5.0+26` (`v1.5.0`)
 - **App Name / Application ID:** `VyseMedia` / `com.shadowguarda.vysemedia`
 - **Target ABI:** `arm64-v8a` only
-- **Security Scan:** Clean — 0 hardcoded `AIzaSy` keys or `Bearer` tokens.
-- **Status:** Preparing signed `v1.4.0` GitHub Release.
+- **Local Verification:** `dart analyze` (0 errors, 0 warnings) + `flutter test test/watch_stats_test.dart` (2/2 passed).
+- **Status:** Triggering signed `v1.5.0` ARM64 GitHub Release.

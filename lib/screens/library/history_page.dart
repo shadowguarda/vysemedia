@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'watch_stats_page.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/lang.dart';
@@ -162,7 +163,17 @@ class _HistoryPageState extends State<HistoryPage> {
                             ),
                           ]),
                         ),
-                        if (all.isNotEmpty) _ClearButton(onTap: _confirmClear, compact: phone),
+                        if (all.isNotEmpty) ...[
+                          IconButton(
+                            tooltip: tr('Watch Statistics'),
+                            icon: const Icon(Icons.bar_chart_rounded),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(builder: (_) => const WatchStatsPage()),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          _ClearButton(onTap: _confirmClear, compact: phone),
+                        ],
                       ]),
                       if (all.isNotEmpty) ...[
                         const SizedBox(height: 20),

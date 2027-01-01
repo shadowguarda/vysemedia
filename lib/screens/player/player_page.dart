@@ -8,6 +8,7 @@ import 'package:screen_brightness/screen_brightness.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/lang.dart';
@@ -1493,9 +1494,16 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   Future<void> _takeSnapshot() async {
     if (_notMpv) return;
     try {
-      final dir = Directory('${Directory.systemTemp.path}${Platform.pathSeparator}vyse_snapshots');
+      Directory base;
+      if (Platform.isAndroid) {
+        final ext = await getExternalStorageDirectories(type: StorageDirectory.pictures);
+        base = (ext != null && ext.isNotEmpty) ? ext.first : await getApplicationDocumentsDirectory();
+      } else {
+        base = await getApplicationDocumentsDirectory();
+      }
+      final dir = Directory('${base.path}${Platform.pathSeparator}VyseMedia${Platform.pathSeparator}Snapshots');
       if (!dir.existsSync()) dir.createSync(recursive: true);
-      final name = 'vyse_${DateTime.now().millisecondsSinceEpoch}.png';
+      final name = 'vysemedia_${DateTime.now().millisecondsSinceEpoch}.png';
       final path = '${dir.path}${Platform.pathSeparator}$name';
       await _player.command(['screenshot-to-file', path, 'subtitles']);
       if (!mounted) return;
@@ -1833,6 +1841,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   static final List<Listenable> _soundSettings = [
     AppSettings.audioDelayMs,
+    AppSettings.dialogueBoostDb,
     AppSettings.audioPassthrough,
     AppSettings.audioChannels,
     AppSettings.volumeLevelling,
@@ -1863,7 +1872,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
 
     await safe(() => _player.setProperty('audio-delay', (AppSettings.audioDelayMs.value / 1000).toStringAsFixed(3)));
-    await safe(() => _player.setAudioChannelLimit(_channelLimit, centerBoostDb: 0, normalize: true));
+    await safe(() => _player.setAudioChannelLimit(_channelLimit, centerBoostDb: AppSettings.dialogueBoostDb.value.clamp(0, 12), normalize: true));
     await safe(() => _player.setAudioNormalization(AppSettings.volumeLevelling.value));
     // (not once this device has refused the sound untouched: see _soundDropped)
     await safe(() => _player.setAudioPassthrough(AppSettings.audioPassthrough.value && !_passthroughGivenUp));
@@ -7596,6 +7605,15 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           options: [('original', tr('Original')), if (!_media3) const ('surround51', '5.1'), ('stereo', tr('Stereo'))],
           onChanged: AppSettings.audioChannels.set,
         ),
+        MenuStepper(
+          title: tr('Dialogue boost'),
+          detail: tr('Lifts center-channel voices during stereo downmix'),
+          label: AppSettings.dialogueBoostDb.value == 0 ? tr('Off') : '+${AppSettings.dialogueBoostDb.value} dB',
+          changed: AppSettings.dialogueBoostDb.value != 0,
+          onMinus: () => AppSettings.dialogueBoostDb.set((AppSettings.dialogueBoostDb.value - 1).clamp(0, 12)),
+          onPlus: () => AppSettings.dialogueBoostDb.set((AppSettings.dialogueBoostDb.value + 1).clamp(0, 12)),
+          onReset: () => AppSettings.dialogueBoostDb.set(0),
+        ),
         MenuToggle(
           title: tr('Volume levelling'),
           detail: tr('Evens out quiet talk and loud action'),
@@ -7632,7 +7650,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       onFollowHost: _follower && _ownSubs ? _followHostSubs : null,
       onLoadLocal: _loadLocalSubtitle,
       secondaryActive: _secondarySubTrack,
-      onSecondaryTrack: _notMpv ? _setSecondarySubtitleTrack : null,
+      onSecondaryTrack: !_notMpv ? _setSecondarySubtitleTrack : null,
     ),
     _Tab.speed => SpeedPane(
       speeds: [for (final s in _speeds) (s, _speedLabel(s))],
