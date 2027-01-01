@@ -156,7 +156,7 @@ jobs:
           fi
 
           echo "=== TOP 15 LARGEST ENTRIES IN APK ==="
-          unzip -l "$APK" | sort -k1 -n -r | head -n 15
+          (set +o pipefail; unzip -l "$APK" | sort -k1 -n -r | head -n 15) || true
 
           echo "=== CHECK WHISPER BRIDGE ==="
           rm -f /tmp/llama.so

@@ -341,6 +341,8 @@ android {
             useLegacyPackaging = true
             // Player: the mpv-android AAR's libc++ wins (see sourceSets below)
             pickFirsts.add("lib/*/libc++_shared.so")
+            // Strip non-ARM64 native libs leaked from transitive AARs (cuts APK weight dramatically)
+            excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")
         }
     }
 

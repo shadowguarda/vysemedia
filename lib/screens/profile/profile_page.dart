@@ -4031,15 +4031,32 @@ class _AboutTab extends StatelessWidget {
           final up = Updater.instance;
           final newer = up.newer;
           return _Section(
-            title: tr('VyseTV'),
+            title: tr('VyseMedia'),
             children: [
               _Row(
                 leading: const VyseMark(size: 38),
                 title: tr('Version'),
-                subtitle: 'com.shadowguarda.vysemedia',
-                trailing: ownText(
-                  up.current.isEmpty ? '…' : up.current,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: VyseColors.textDim),
+                subtitle: 'com.shadowguarda.vysemedia • arm64-v8a',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ownText(
+                      up.current.isEmpty ? '…' : up.current,
+                      style: TextStyle(fontWeight: FontWeight.w700, color: VyseColors.textDim),
+                    ),
+                    const SizedBox(width: 8),
+                    _SmallButton(
+                      label: tr('Copy'),
+                      icon: Icons.copy_rounded,
+                      onTap: () {
+                        final ver = up.current.isEmpty ? 'unknown' : up.current;
+                        Clipboard.setData(ClipboardData(text: 'VyseMedia $ver (com.shadowguarda.vysemedia, arm64-v8a)'));
+                        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                          SnackBar(content: Text(tr('Copied build info'))),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
               _Row(

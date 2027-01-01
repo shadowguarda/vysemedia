@@ -1,9 +1,10 @@
 # Build Status
 
 - **Base Commit:** `cba88bc` (`VyseTV 1.2.0+23`)
-- **Application ID:** `com.shadowguarda.vysemedia`
-- **Target ABI:** `arm64-v8a`
-- **Security Scan:** Clean — removed both hardcoded Google `AIzaSy` API keys and hardcoded Audionest bearer token (now read via optional `--dart-define`).
-- **CI Workflow:** `.github/workflows/android-build.yml` (Flutter `3.47.1`, Java 21, `ubuntu-24.04`)
-- **Release Workflow:** `.github/workflows/android-release.yml`
-- **Status:** Stage 2 polish & leak fixes committed; awaiting latest GitHub Actions ARM64 build verification.
+- **Current Version:** `1.3.0+24` (`v1.3.0`)
+- **App Name / Application ID:** `VyseMedia` / `com.shadowguarda.vysemedia`
+- **Target ABI:** `arm64-v8a` only (`packaging.jniLibs.excludes` + `ndk.abiFilters`)
+- **Signing:** Independent RSA-4096 PKCS12 keystore configured in GitHub Actions Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`).
+- **Security Scan:** Clean — 0 hardcoded `AIzaSy` keys or `Bearer` tokens.
+- **CI Workflow:** `.github/workflows/android-build-and-release.yml` (Flutter `3.47.1`, Java 21, `ubuntu-24.04`).
+- **Status:** Triggering signed `v1.3.0` ARM64 production release on GitHub Actions.
