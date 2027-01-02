@@ -1232,12 +1232,28 @@ class _AccountTab extends StatelessWidget {
           // Who's watching? (profiles/profiles_page.dart)
           ValueListenableBuilder<List<Profile>>(
             valueListenable: Profiles.list,
-            builder: (context, list, _) => _Row(
-              title: tr('Profiles'),
-              subtitle: list.isEmpty
-                  ? tr('Up to {most} people, each with their own Continue watching, lists, settings and connected services', {'most': Profiles.most})
-                  : tr('Watching as {name} · {n} of {most} profiles', {'name': Profiles.current?.name ?? tr('you'), 'n': list.length, 'most': Profiles.most}),
-              trailing: _SmallButton(label: list.isEmpty ? tr('Add a profile') : tr('Switch'), onTap: () => openProfiles(context)),
+            builder: (context, list, _) => Column(
+              children: [
+                _Row(
+                  title: tr('Profiles'),
+                  subtitle: list.isEmpty
+                      ? tr('Up to {most} people, each with their own Continue watching, lists, settings and connected services', {'most': Profiles.most})
+                      : tr('Watching as {name} · {n} of {most} profiles', {'name': Profiles.current?.name ?? tr('you'), 'n': list.length, 'most': Profiles.most}),
+                  trailing: _SmallButton(label: list.isEmpty ? tr('Add a profile') : tr('Switch'), onTap: () => openProfiles(context)),
+                ),
+                if (list.length > 1)
+                  ValueListenableBuilder<bool>(
+                    valueListenable: Profiles.ask,
+                    builder: (context, ask, _) => _Row(
+                      title: tr("Show \"Who's watching?\" on startup"),
+                      subtitle: tr('Turn off to jump straight into your active profile'),
+                      trailing: Switch(
+                        value: ask,
+                        onChanged: (on) => Profiles.setAsk(on),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],

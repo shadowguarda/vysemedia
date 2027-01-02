@@ -148,6 +148,49 @@ class _MusicPageState extends State<MusicPage> {
                   title: tr('Music'),
                   subtitle: tr('Every song on YouTube Music. Likes and playlists follow you everywhere.'),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    RoundAction(
+                      icon: Icons.dns_rounded,
+                      tooltip: tr('YouTube Music server'),
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          backgroundColor: const Color(0xFF141418),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                          title: Row(children: [
+                            const Icon(Icons.graphic_eq_rounded, size: 22),
+                            const SizedBox(width: 10),
+                            Text(tr('YouTube Music Server')),
+                          ]),
+                          content: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${tr('Status')}: ${tr('Active (built-in)')}'),
+                              const SizedBox(height: 6),
+                              const Text('Endpoint: https://music.youtube.com/youtubei/v1'),
+                              const SizedBox(height: 6),
+                              Text('${tr('Client')}: WEB_REMIX (${tr('read-only, no sign-in')})'),
+                              const SizedBox(height: 6),
+                              Text('${tr('Audio')}: YouTube audio extractor'),
+                            ],
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                _pick(_text.text.trim());
+                              },
+                              child: Text(tr('Refresh')),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: Text(tr('Close')),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     RoundAction(icon: Icons.library_music_rounded, tooltip: tr('Your library'), onTap: () => openMusicLibrary(context)),
                     const SizedBox(width: 8),
                     RoundAction(icon: Icons.history_rounded, tooltip: tr('History'), onTap: () => openMusicHistory(context)),

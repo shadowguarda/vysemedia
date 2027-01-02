@@ -223,6 +223,7 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
                                   _Tile(
                                     name: p.name,
                                     color: Color(Profiles.colors[p.color % Profiles.colors.length]),
+                                    avatar: p.avatar,
                                     size: size,
                                     inUse: p.id.isEmpty || p.id == Profiles.active.value,
                                     editing: _manage,
@@ -251,7 +252,7 @@ class _WhoIsWatchingPageState extends State<WhoIsWatchingPage> {
                                     valueListenable: Profiles.ask,
                                     builder: (context, ask, _) => PillButton(
                                       icon: ask ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                                      label: tr('Ask when VyseTV opens'),
+                                      label: tr('Ask when VyseMedia opens'),
                                       onTap: () => Profiles.setAsk(!ask),
                                     ),
                                   ),
@@ -305,6 +306,7 @@ class _Tile extends StatelessWidget {
     required this.onTap,
     this.onHold,
     this.color,
+    this.avatar,
     this.inUse = false,
     this.editing = false,
     this.add = false,
@@ -312,6 +314,7 @@ class _Tile extends StatelessWidget {
   });
   final String name;
   final Color? color;
+  final String? avatar;
   final double size;
   final bool inUse;
   final bool editing;
@@ -349,7 +352,7 @@ class _Tile extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: add ? VyseColors.ink.withValues(alpha: hovered ? .12 : .05) : null,
                   borderRadius: radius,
-                  gradient: add || color == null
+                  gradient: add || color == null || avatar != null
                       ? null
                       : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(color, Colors.white, .12)!, Color.lerp(color, Colors.black, .38)!]),
                 ),
@@ -357,8 +360,13 @@ class _Tile extends StatelessWidget {
                 child: add
                     ? Icon(Icons.add_rounded, size: size * .4, color: hovered ? VyseColors.text : VyseColors.textDim)
                     : Stack(fit: StackFit.expand, alignment: Alignment.center, children: [
+                        if (avatar != null)
+                          ClipRRect(
+                            borderRadius: radius,
+                            child: Image.asset(avatar!, fit: BoxFit.cover, width: size, height: size),
+                          )
                         // (in Manage profiles the pencil takes the letter's place)
-                        if (!editing) Center(child: ownText(
+                        else if (!editing) Center(child: ownText(
                           name.characters.first.toUpperCase(),
                           style: TextStyle(
                             fontSize: size * .46,
@@ -419,6 +427,7 @@ class _ProfileDialog extends StatefulWidget {
 class _ProfileDialogState extends State<_ProfileDialog> {
   late final _name = TextEditingController(text: widget.profile?.name ?? '');
   late int _color = widget.profile?.color ?? (Profiles.list.value.length.clamp(1, Profiles.colors.length - 1));
+  late String? _avatar = widget.profile?.avatar;
   bool _copy = true;
   bool _busy = false;
 
@@ -436,9 +445,15 @@ class _ProfileDialogState extends State<_ProfileDialog> {
     setState(() => _busy = true);
     if (_new) {
       final keys = {for (final k in AppSettings.keys) if (!k.startsWith('profile.')) k};
-      await Profiles.add(name, color: _color, copySettings: _copy, settingKeys: keys, youName: widget.youName);
+      await Profiles.add(name, color: _color, avatar: _avatar, copySettings: _copy, settingKeys: keys, youName: widget.youName);
     } else {
-      await Profiles.rename(widget.profile!.id, name: name.isEmpty ? null : name, color: _color);
+      await Profiles.rename(
+        widget.profile!.id,
+        name: name.isEmpty ? null : name,
+        color: _color,
+        avatar: _avatar,
+        clearAvatar: _avatar == null,
+      );
     }
     if (mounted) Navigator.of(context).pop('saved');
   }
@@ -503,6 +518,52 @@ class _ProfileDialogState extends State<_ProfileDialog> {
                     shape: BoxShape.circle,
                   ),
                   child: i == _color ? const Icon(Icons.check_rounded, size: 18, color: Colors.white) : null,
+                ),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        Text(tr('Icon'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+        const SizedBox(height: 10),
+        DpadRail(
+          child: Wrap(spacing: 10, runSpacing: 10, children: [
+            Pressable(
+              tooltip: tr('Letter'),
+              focusRadius: 12,
+              onTap: () => setState(() => _avatar = null),
+              builder: (context, hovered, _) => Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: Color(Profiles.colors[_color]),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _avatar == null ? Colors.white : Colors.transparent,
+                    width: 2.2,
+                  ),
+                ),
+                child: const Icon(Icons.person_rounded, size: 22, color: Colors.white),
+              ),
+            ),
+            for (final asset in Profiles.avatars)
+              Pressable(
+                tooltip: tr('Custom icon'),
+                focusRadius: 12,
+                onTap: () => setState(() => _avatar = asset),
+                builder: (context, hovered, _) => Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _avatar == asset ? VyseColors.accent : Colors.white.withValues(alpha: 0.14),
+                      width: _avatar == asset ? 2.5 : 1,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(asset, fit: BoxFit.cover),
+                  ),
                 ),
               ),
           ]),

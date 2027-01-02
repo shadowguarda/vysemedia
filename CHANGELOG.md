@@ -1,18 +1,14 @@
 # Changelog
 
+## 1.7.0+28 — Profiles Toggle, Custom Avatars & YouTube Music Server (2027-01-02)
+- **6 Custom Profile Avatars (`assets/avatars/`, `lib/data/profiles/profiles.dart`, `lib/screens/profiles/profiles_page.dart`):** Bundled all 6 uploaded monochrome artworks (`pixel_phone.jpg`, `spider_lily.jpg`, `winged_cat.jpg`, `white_lily.jpg`, `crescent_moon.jpg`, `white_doves.jpg` — 179 KB total) plus the app icon in a new visual **Icon** picker inside the Create/Edit Profile dialog; persisted backward-compatibly on `Profile.avatar` (unit-tested in `test/profiles_avatar_test.dart`).
+- **Profiles ON/OFF Toggle (`lib/screens/profile/profile_page.dart`, `lib/screens/profiles/profiles_page.dart`):** Added a **`Show "Who's watching?" on startup`** `Switch` right beneath **Profiles** in Settings → Account and updated the picker label to `"Ask when VyseMedia opens"`.
+- **YouTube Music Server Panel (`lib/screens/music/music_page.dart`):** Added a dedicated **YouTube Music server** (`Icons.dns_rounded`) button in the Music header showing the active built-in endpoint (`https://music.youtube.com/youtubei/v1`), read-only signed-out `WEB_REMIX` client, audio extractor info, and one-tap **Refresh**.
+
 ## 1.6.0+27 — Power-User Player Upgrades (2027-01-01)
-- **Engine-Agnostic A–B Repeat Loop (`lib/screens/player/player_page.dart`):** Loop any scene, dialogue line, or music segment on both **mpv** and **Media3 ExoPlayer** (`R` hotkey or **Repeat A–B** in More menu: Set A → Set B → Clear).
-- **Interactive Chapter Navigation Menu & Hotkeys (`lib/screens/player/player_page.dart`):** Tappable **Chapters** list in the More menu (using already-parsed `_chapters`) plus `PageUp`/`PageDown` chapter jumping with toast titles.
-- **In-Player Keyboard Shortcuts Cheatsheet (`lib/screens/player/player_page.dart`):** Press `?` (`Shift+/`) or tap **Keyboard shortcuts** in the More menu to open a clean cheatsheet of all real working hotkeys.
-- **Per-Series Track Memory LRU (`lib/data/playback/track_memory.dart`):** Capped 150-series LRU preference store for remembered audio/subtitle languages (covered by unit tests in `test/track_memory_test.dart`).
+- Published signed `v1.6.0` GitHub Release.
+- Added engine-agnostic **A–B Repeat Loop**, interactive **Chapters** menu & `PageUp`/`PageDown` hotkeys, **Keyboard shortcuts** cheatsheet (`?`), and `TrackMemory` LRU store.
 
 ## 1.5.0+26 — Flagship Player Unlocks & Watch Statistics (2027-01-01)
-- Published signed `v1.5.0` GitHub Release (built green in 10m05s).
-- Fixed Dual Subtitles on mpv (`!_notMpv`), unlocked Dialogue Boost 0–12 dB (`centerBoostDb`), switched snapshots to persistent `Pictures/VyseMedia/Snapshots`, fixed unmapped genre chips → `SearchPage`, added TMDB/IMDb + Copy link chips, and shipped the local Watch Statistics & Insights dashboard.
-
-## 1.4.0+25 — Stage 4 Media Ecosystem & Diagnostics (2027-01-01)
-- Published signed `v1.4.0` GitHub Release (`91 MB`, SHA-256 `fb80727efa34573a2c9e961438b35f5d395aa3512d3e04a923793057af4e2125`).
-- Enabled Android 13/14+ predictive back gesture, added Diagnostics & Licences panel (`showLicensePage`, live RAM artwork cache clear, media engine readout).
-
-## 1.3.0+24 — Stage 3 Production Release (2027-01-01)
-- Published signed `v1.3.0` GitHub Release (`91 MB`, **55% smaller** than original `202 MB`, SHA-256 `8b173b9459a2037f29ebaffe34d05c721fb2e1ad865f8dd2f9173b9411456aef`).
+- Published signed `v1.5.0` GitHub Release.
+- Fixed Dual Subtitles on mpv, unlocked Dialogue Boost 0–12 dB, persistent snapshots, genre search fallback, TMDB/IMDb + Copy link chips, and local Watch Statistics dashboard.

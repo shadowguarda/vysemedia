@@ -27,20 +27,39 @@ import '../trackers/token_store.dart';
 import '../trackers/tracker.dart';
 
 class Profile {
-  const Profile({required this.id, required this.name, this.color = 0});
+  const Profile({required this.id, required this.name, this.color = 0, this.avatar});
   final String id;
   final String name;
 
   /// Which of [Profiles.colors] its picture is.
   final int color;
 
-  Map<String, Object?> toJson() => {'id': id, 'name': name, 'color': color};
+  /// Optional bundled asset path from [Profiles.avatars].
+  final String? avatar;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        'color': color,
+        if (avatar != null && avatar!.isNotEmpty) 'avatar': avatar,
+      };
   static Profile? fromJson(Object? j) {
     if (j is! Map || j['id'] is! String) return null;
-    return Profile(id: j['id'] as String, name: '${j['name'] ?? tr('Profile')}', color: (j['color'] as num?)?.toInt() ?? 0);
+    final av = j['avatar'];
+    return Profile(
+      id: j['id'] as String,
+      name: '${j['name'] ?? tr('Profile')}',
+      color: (j['color'] as num?)?.toInt() ?? 0,
+      avatar: av is String && av.isNotEmpty ? av : null,
+    );
   }
 
-  Profile copyWith({String? name, int? color}) => Profile(id: id, name: name ?? this.name, color: color ?? this.color);
+  Profile copyWith({String? name, int? color, String? avatar, bool clearAvatar = false}) => Profile(
+        id: id,
+        name: name ?? this.name,
+        color: color ?? this.color,
+        avatar: clearAvatar ? null : (avatar ?? this.avatar),
+      );
 }
 
 abstract final class Profiles {
@@ -48,6 +67,17 @@ abstract final class Profiles {
 
   /// The colours a profile's picture can be.
   static const colors = [0xFF4F7CFF, 0xFFE5484D, 0xFF2EB67D, 0xFFF5A524, 0xFFA855F7, 0xFF14B8C4, 0xFFEC4899, 0xFF8B9BB4];
+
+  /// Custom monochrome and branded profile avatar icons bundled in the app.
+  static const avatars = <String>[
+    'assets/avatars/pixel_phone.jpg',
+    'assets/avatars/spider_lily.jpg',
+    'assets/avatars/winged_cat.jpg',
+    'assets/avatars/white_lily.jpg',
+    'assets/avatars/crescent_moon.jpg',
+    'assets/avatars/white_doves.jpg',
+    'assets/brand/custom_icon.png',
+  ];
 
   // (kept apart from every profile's data: never swapped)
   static const _listKey = 'vyse.profiles.list';
@@ -148,7 +178,7 @@ abstract final class Profiles {
   /// A new profile named [name]. With [copySettings], it starts with the settings and addons of
   /// the profile in use (none of its history, lists or sign-ins). The first one made also makes
   /// a profile of what is here now, named [youName].
-  static Future<Profile?> add(String name, {int color = 1, bool copySettings = true, Set<String> settingKeys = const {}, String? youName}) async {
+  static Future<Profile?> add(String name, {int color = 1, String? avatar, bool copySettings = true, Set<String> settingKeys = const {}, String? youName}) async {
     if (list.value.length >= most) return null;
     final prefs = await SharedPreferences.getInstance();
     var l = [...list.value];
@@ -157,7 +187,12 @@ abstract final class Profiles {
       l = [me];
       active.value = me.id;
     }
-    final p = Profile(id: _newId(), name: name.trim().isEmpty ? tr('Profile {n}', {'n': l.length + 1}) : name.trim(), color: color);
+    final p = Profile(
+      id: _newId(),
+      name: name.trim().isEmpty ? tr('Profile {n}', {'n': l.length + 1}) : name.trim(),
+      color: color,
+      avatar: avatar,
+    );
     // its data to start with
     final prefsOut = <String, Object?>{};
     if (copySettings) {
@@ -172,8 +207,11 @@ abstract final class Profiles {
     return p;
   }
 
-  static Future<void> rename(String id, {String? name, int? color}) async {
-    list.value = [for (final p in list.value) p.id == id ? p.copyWith(name: name, color: color) : p];
+  static Future<void> rename(String id, {String? name, int? color, String? avatar, bool clearAvatar = false}) async {
+    list.value = [
+      for (final p in list.value)
+        p.id == id ? p.copyWith(name: name, color: color, avatar: avatar, clearAvatar: clearAvatar) : p,
+    ];
     await _save();
   }
 
