@@ -99,6 +99,8 @@ import '../../data/usenet/usenet_engine.dart' show UsenetEngine;
 import '../../data/usenet/usenet_play.dart' show UsenetPlay;
 import '../../data/usenet/usenet_profile_json.dart';
 import '../../data/usenet/usenet_sources.dart';
+import '../../core/logs/crash_log.dart';
+import '../../data/updates/github_update_checker.dart';
 import 'backup_settings.dart';
 import 'lan_sync_settings.dart';
 import 'usenet_stats_view.dart' show UsenetDiagnosticsCard, UsenetStatisticsSection;
@@ -4135,6 +4137,100 @@ class _AboutTab extends StatelessWidget {
                   SnackBar(content: Text(tr('Artwork memory cache cleared'))),
                 );
               },
+            ),
+          ),
+          _Row(
+            title: tr('GitHub Releases'),
+            subtitle: tr('Check shadowguarda/vysemedia for newer ARM64 APK releases'),
+            trailing: _SmallButton(
+              label: tr('Check'),
+              icon: Icons.cloud_download_outlined,
+              onTap: () async {
+                final info = await GithubUpdateChecker.fetchLatest();
+                if (!context.mounted) return;
+                if (info == null) {
+                  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                    SnackBar(content: Text(tr("Couldn't reach GitHub Releases"))),
+                  );
+                  return;
+                }
+                final current = Updater.instance.current;
+                final newer = current.isNotEmpty && GithubReleaseInfo.isNewer(current, info.tagName);
+                await showVyseDialog<void>(
+                  context: context,
+                  builder: (ctx) => VyseAlertDialog(
+                    backgroundColor: VyseColors.surfaceHi,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                    title: ownText(
+                      newer ? tr('Update available: {tag}', {'tag': info.tagName}) : tr('Latest release: {tag}', {'tag': info.tagName}),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    ),
+                    content: SingleChildScrollView(
+                      child: ownText(
+                        info.notes.isEmpty ? info.htmlUrl : info.notes,
+                        style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.4),
+                      ),
+                    ),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Close'))),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          launchUrl(Uri.parse(info.apkUrl ?? info.htmlUrl), mode: LaunchMode.externalApplication);
+                        },
+                        child: Text(info.apkUrl != null ? tr('Download APK') : tr('Open release')),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          ValueListenableBuilder<String?>(
+            valueListenable: CrashLog.last,
+            builder: (context, entry, _) => _Row(
+              title: tr('Last crash report'),
+              subtitle: entry == null ? tr('No crashes recorded on this device') : entry.split('\n').first,
+              trailing: entry == null
+                  ? null
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _SmallButton(
+                          label: tr('View'),
+                          icon: Icons.bug_report_outlined,
+                          onTap: () => showVyseDialog<void>(
+                            context: context,
+                            builder: (ctx) => VyseAlertDialog(
+                              backgroundColor: VyseColors.surfaceHi,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                              title: ownText(tr('Last crash report'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                              content: SingleChildScrollView(
+                                child: SelectableText(entry, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim, fontFamily: 'monospace')),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () {
+                                    Clipboard.setData(ClipboardData(text: entry));
+                                    Navigator.pop(ctx);
+                                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('Crash report copied'))));
+                                  },
+                                  child: Text(tr('Copy')),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    unawaited(CrashLog.clear());
+                                    Navigator.pop(ctx);
+                                  },
+                                  child: Text(tr('Clear')),
+                                ),
+                                TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Close'))),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
           _Row(

@@ -62,6 +62,7 @@ import 'core/lean.dart';
 import 'core/liquid.dart';
 import 'core/nav.dart' show rootNavigatorKey;
 import 'core/logs/perf.dart';
+import 'core/logs/crash_log.dart';
 import 'core/logs/stalls.dart';
 import 'core/logs/start_log.dart';
 import 'core/theme.dart';
@@ -108,6 +109,8 @@ Future<void> main() async {
   final selfTest = SelfTest.asked;
   if (selfTest != null) await SelfTest.run(selfTest);
   VyseBinding.ensureInitialized(); // (Flutter's own, with reduce-motion in the app's hands: core/lean.dart)
+  CrashLog.install();
+  unawaited(CrashLog.load());
   // Everything that is read before the first page. On a computer the window only shows once a
   // page has been drawn, so whatever goes wrong in here must never stop the start: VyseTV then
   // ran with no window at all, at every start (two testers on Windows, 2026-12-12; the settings
